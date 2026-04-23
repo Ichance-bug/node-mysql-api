@@ -204,7 +204,7 @@ function generateRefreshToken(account: any, ipAddress: any){
     return new db.RefreshToken({ 
         accountId: account.id, 
         token: randomTokenString(), 
-        expire: new Date(Date.now() + 7*24*60*60*1000), 
+        expires: new Date(Date.now() + 7*24*60*60*1000), 
         createdByIp: ipAddress
     }); 
 }
@@ -261,7 +261,10 @@ async function sendPasswordResetEmail(account: any, origin: any) {
         const resetUrl = `${origin}/account/reset-password?token=${account.resetToken}`; 
         message = `<p>Please click the below link to reset your password, the link will be valid for 1 day:</p> 
                   <p><a href="${resetUrl}">${resetUrl}</a></p>`; 
-    } 
+    } else {
+        message = `<p>Use the token below to reset your password via the <code>/accounts/reset-password</code> API route:</p>
+                  <p><code>${account.resetToken}</code></p>`;
+    }
 
 await sendEmail({
     to: account.email,

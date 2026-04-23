@@ -2,6 +2,8 @@
 
 Welcome to this step-by-step tutorial! Instead of just cloning a repository, we are going to build a fully functional authentication API from scratch. By writing the code yourself, you will understand how all the pieces—TypeScript, Express, Sequelize (MySQL), and JWTs—fit together.
 
+> **Note:** `config.json` is excluded from this repository (via `.gitignore`) because it contains sensitive credentials (database password, JWT secret, SMTP credentials). You must create your own `config.json` locally — see [Part 2](#part-2-configuration--database-setup) for the template.
+
 ---
 
 ## What We Are Building
@@ -115,6 +117,8 @@ Create a `config.json` file in the root directory. This holds our database crede
 }
 ```
 
+> **Important:** This file is **not committed to Git** (it's in `.gitignore`). Each developer must create their own `config.json` locally with their own credentials.
+
 > **Tip:** You can generate fake SMTP credentials for testing at [Ethereal Email](https://ethereal.email/).
 
 ---
@@ -173,8 +177,10 @@ The `authorize` middleware can be added to any route to restrict access to authe
 
 The `authorize` function returns an array of two middleware functions:
 
-1. **`jwt({ ... })`** — Authenticates the request by validating the JWT access token in the `Authorization` header. On success, attaches a `user` object to `req` containing the JWT payload (including `req.user.id`).
-2. **Authorization check** — Verifies the authenticated account still exists and has the required role. Also attaches `req.user.role` and the `ownsToken` method for use in controller functions.
+1. **`jwt({ ... })`** — Authenticates the request by validating the JWT access token in the `Authorization` header. On success, attaches an `auth` object to `req` containing the JWT payload (including `req.auth.id`).
+2. **Authorization check** — Verifies the authenticated account still exists and has the required role. Also attaches `req.auth.role` and the `ownsToken` method for use in controller functions.
+
+> **Note:** This project uses `express-jwt` v7+, which places the decoded token on `req.auth` instead of `req.user`.
 
 If either step fails, a `401 Unauthorized` response is returned.
 
@@ -386,9 +392,19 @@ While Swagger UI is great for quick tests, Postman is the industry standard for 
 
 ### How to Use a Refresh Token to Get a New JWT
 
-1. Open a new **POST** request (must have a valid refresh token cookie from a previous authenticate step).
+1. Open a new **POST** request.
 2. URL: `http://localhost:4000/accounts/refresh-token`
-3. Click **Send**. You should receive a new JWT token in the response body and a new refresh token cookie.
+3. Either let Postman send the `refreshToken` cookie automatically (set during authenticate), **or** pass the token explicitly in the body:
+
+```json
+{
+  "token": "your-refresh-token-hex-string"
+}
+```
+
+4. Click **Send**. You should receive a new JWT token in the response body and a new refresh token cookie.
+
+> **Note:** Each refresh token can only be used **once**. After use it is revoked and replaced by a new one (Refresh Token Rotation). Always use the latest token from the Cookies tab.
 
 ---
 
@@ -396,16 +412,18 @@ While Swagger UI is great for quick tests, Postman is the industry standard for 
 
 1. Open a new **POST** request.
 2. URL: `http://localhost:4000/accounts/revoke-token`
-3. Set **Bearer Token** authorization with your JWT.
-4. Body (raw JSON):
+3. Set **Bearer Token** authorization with your JWT (the `eyJ...` token from authenticate).
+4. Body (raw JSON) — use the refresh token hex string from the Cookies tab, **not** the JWT:
 
 ```json
 {
-  "token": "the-refresh-token-to-revoke"
+  "token": "the-refresh-token-hex-string-from-cookies"
 }
 ```
 
 5. Click **Send**. You should receive `"Token revoked"`.
+
+> **Important:** The `token` in the body must be the **refresh token** (long hex string from the `refreshToken` cookie), not the JWT access token. The JWT goes in the Authorization header only.
 
 > **Note:** You can also revoke the refresh token cookie by sending the same request with an empty body `{}`.
 

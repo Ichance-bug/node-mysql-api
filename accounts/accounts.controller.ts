@@ -53,7 +53,7 @@ function authenticate(req: any, res: any, next: any) {
 
 
 function refreshToken(req: any, res: any, next: any) {
-    const token = req.cookies.refreshToken;
+    const token = req.cookies.refreshToken || req.body.token;
     const ipAddress = req.ip;
 
     accountService.refreshToken({ token, ipAddress })
@@ -164,7 +164,7 @@ function getAll(req: any, res: any, next: any) {
 }
 
 function getById(req: any, res: any, next: any) { 
-    if (Number(req.params.id) !== req.user.id && req.user.role !== Role.Admin) { 
+    if (Number(req.params.id) !== req.auth.id && req.auth.role !== Role.Admin) { 
         return res.status(401).json({ message: 'Unauthorized' });
     }
 
@@ -202,7 +202,7 @@ function updateSchema(req: any, res: any, next: any) {
         confirmPassword: Joi.string().valid(Joi.ref('password')).empty('')
     };
 
-    if (req.user.role === Role.Admin) {
+    if (req.auth.role === Role.Admin) {
         schemaRules.role = Joi.string().valid(Role.Admin, Role.User).empty('');
     }
 
@@ -211,7 +211,7 @@ function updateSchema(req: any, res: any, next: any) {
 }
 
 function update(req: any, res: any, next: any) {
-    if (Number(req.params.id) !== req.user.id && req.user.role !== Role.Admin) {
+    if (Number(req.params.id) !== req.auth.id && req.auth.role !== Role.Admin) {
         return res.status(401).json({ message: 'Unauthorized' });
     }
 
@@ -221,7 +221,7 @@ function update(req: any, res: any, next: any) {
 }
 
 function _delete(req: any, res: any, next: any) {
-    if (Number(req.params.id) !== req.user.id && req.user.role !== Role.Admin) {
+    if (Number(req.params.id) !== req.auth.id && req.auth.role !== Role.Admin) {
         return res.status(401).json({ message: 'Unauthorized' });
     }
 
